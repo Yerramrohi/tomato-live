@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tomato Live — Dispatch &amp; Tracking Command Center</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --surface: #0e1420;
+      --surface-2: #141c2c;
+      --border: #202c44;
+      --text: #edf2fa;
+      --muted: #8496b5;
+      --tomato: #ff4757;
+      --emerald: #2ed573;
+      --amber: #ffa502;
+      --violet: #a55eea;
+      --sky: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at 18% 0%, #161d31 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: rgba(10, 15, 25, 0.85);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .pulse {
+      width: 12px; height: 12px; border-radius: 50%; background: var(--tomato);
+      box-shadow: 0 0 0 0 rgba(255,71,87,.7);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255,71,87,.7); }
+      70% { box-shadow: 0 0 0 11px rgba(255,71,87,0); }
+      100% { box-shadow: 0 0 0 0 rgba(255,71,87,0); }
+    }
+    .title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { font-size: 12px; color: var(--muted); }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 8px 13px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      text-decoration: none; cursor: pointer; transition: border-color .15s, transform .1s;
+    }
+    .btn:hover { border-color: var(--sky); }
+    .btn-accent { background: linear-gradient(135deg, #ff4757, #ff6b81); border-color: transparent; color: #fff; }
+    .btn-accent:hover { transform: translateY(-1px); }
+    .wrap { max-width: 1380px; margin: 0 auto; padding: 20px 24px 40px; }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .ok { color: var(--emerald); }
+    .warn { color: var(--amber); }
+    .violet { color: var(--violet); }
+    .sky { color: var(--sky); }
+    .main-grid {
+      display: grid; grid-template-columns: 1.65fr 1fr; gap: 16px;
+    }
+    @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .card-head {
+      padding: 13px 18px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 600;
+    }
+    .legend { display: flex; gap: 12px; font-size: 11px; color: var(--muted); font-weight: 500; }
+    .leg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+    #radar {
+      width: 100%; height: 470px; display: block;
+      background: radial-gradient(circle at center, #0e192b 0%, #070b12 72%);
+    }
+    .side-stack { display: flex; flex-direction: column; gap: 16px; }
+    .feed {
+      max-height: 250px; overflow-y: auto; padding: 10px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+    }
+    .feed-item {
+      padding: 7px 9px; border-radius: 7px; margin-bottom: 6px;
+      background: var(--surface-2); border-left: 3px solid var(--sky);
+    }
+    .feed-item.assignment { border-left-color: var(--emerald); }
+    .feed-item.offer_created { border-left-color: var(--amber); }
+    .feed-item.offer_expired { border-left-color: var(--tomato); }
+    .feed-item .meta { color: var(--muted); font-size: 10.5px; margin-bottom: 2px; }
+    .bars { padding: 12px 16px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12px; }
+    .bar-label { width: 150px; color: var(--muted); }
+    .bar-track { flex: 1; height: 8px; border-radius: 99px; background: #1a2438; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--sky), var(--emerald)); }
+    .bar-num { width: 32px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .features {
+      margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
+    }
+    .feat {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 13px 15px;
+    }
+    .feat-t { font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+    .feat-d { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+    .badge-live {
+      font-size: 10px; padding: 2px 7px; border-radius: 99px;
+      background: rgba(46,213,115,.15); color: var(--emerald); margin-left: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="pulse"></div>
+      <div>
+        <div class="title">Tomato Live <span class="badge-live" id="connBadge">LIVE SSE</span></div>
+        <div class="subtitle">Async Order Dispatch &middot; Geohash Location Engine &middot; Atomic Concurrency Locks &middot; Grounded AI Support</div>
+      </div>
+    </div>
+    <nav>
+      <button class="btn btn-accent" onclick="runLiveDemo()">Run Live Dispatch Demo</button>
+      <a class="btn" href="/docs">OpenAPI /docs</a>
+      <a class="btn" href="/api/ops/metrics" target="_blank">Metrics JSON</a>
+      <a class="btn" href="/health" target="_blank">/health</a>
+    </nav>
+  </header>
+
+  <div class="wrap">
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-label">Double Assignments</div>
+        <div class="kpi-val ok" id="kDouble">0</div>
+        <div class="kpi-sub" id="kInv">DB unique invariant holding</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Online Riders</div>
+        <div class="kpi-val sky" id="kRiders">0</div>
+        <div class="kpi-sub" id="kCells">0 geohash cells</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Active Orders</div>
+        <div class="kpi-val warn" id="kActive">0</div>
+        <div class="kpi-sub" id="kDelivered">0 delivered</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Avg Dispatch</div>
+        <div class="kpi-val" id="kLatency">0 ms</div>
+        <div class="kpi-sub" id="kQueue">queue depth: 0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Batched Routes</div>
+        <div class="kpi-val violet" id="kBatched">0</div>
+        <div class="kpi-sub">2 orders / rider bonus</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Max Surge</div>
+        <div class="kpi-val" id="kSurge">1.0x</div>
+        <div class="kpi-sub" id="kSse">0 live clients</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-head">
+          <span>City Dispatch Radar</span>
+          <div class="legend">
+            <span><i class="leg-dot" style="background:var(--emerald)"></i>Free Rider</span>
+            <span><i class="leg-dot" style="background:var(--amber)"></i>Busy Rider</span>
+            <span><i class="leg-dot" style="background:var(--violet)"></i>Batched</span>
+            <span><i class="leg-dot" style="background:var(--tomato)"></i>Kitchen / Dropoff</span>
+          </div>
+        </div>
+        <canvas id="radar"></canvas>
+      </div>
+
+      <div class="side-stack">
+        <div class="card">
+          <div class="card-head">
+            <span>Realtime Event Stream</span>
+            <span style="font-size:11px;color:var(--muted)" id="pingStats">0 pings</span>
+          </div>
+          <div class="feed" id="feed">
+            <div class="feed-item"><div class="meta">system</div>Connected to Tomato Live ops telemetry stream. Click <b>Run Live Dispatch Demo</b> or run <code>npm run simulate</code> to watch live orders flow.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>Order Pipeline &amp; AI Delay Classification</span>
+          </div>
+          <div class="bars" id="bars"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="features">
+      <div class="feat">
+        <div class="feat-t">Zero Double Assignment Guarantee</div>
+        <div class="feat-d">Serialized <code>BEGIN IMMEDIATE</code> transactions + SQLite partial unique indexes enforce at most 1 pending offer and 1 active assignment per order.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-t">O(1) Geohash Location Engine</div>
+        <div class="feat-d">In-memory precision-6 geohash grid absorbs high-frequency 5s pings with coalesced write-behind persistence and 60s silent-rider offline eviction.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-t">Grounded Tool-Calling AI Support</div>
+        <div class="feat-d"><code>POST /api/support/ask</code> invokes live DB &amp; geo tools, emits auditable traces, classifies delay causes for ops, and never fabricates a status.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-t">Bonus Features Active Live</div>
+        <div class="feat-d">Route-aware 2-order batching (detour-bounded), geohash zone surge multipliers, and sliding-window per-bucket rate limiting with standard headers.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let snapshot = null;
+    const feedEl = document.getElementById('feed');
+
+    function addFeedItem(ev, data) {
+      const div = document.createElement('div');
+      div.className = 'feed-item ' + (ev || '');
+      const t = new Date().toLocaleTimeString();
+      const summary = data.order_id
+        ? data.order_id + (data.status ? ' → ' + data.status : '') + (data.rider_id ? ' · ' + data.rider_id : '') + (data.eta?.eta_minutes ? ' · ETA ' + data.eta.eta_minutes + 'm' : '') + (data.batched ? ' [BATCHED]' : '')
+        : JSON.stringify(data).slice(0, 90);
+      div.innerHTML = '<div class="meta">' + t + ' &middot; ' + ev + '</div><div>' + summary + '</div>';
+      feedEl.prepend(div);
+      while (feedEl.children.length > 45) feedEl.removeChild(feedEl.lastChild);
+    }
+
+    function updateUi(s) {
+      snapshot = s;
+      const inv = s.dispatch?.invariants || { double_assigned_orders: 0, invariants_holding: true };
+      const dblEl = document.getElementById('kDouble');
+      dblEl.textContent = String(inv.double_assigned_orders);
+      dblEl.className = 'kpi-val ' + (inv.invariants_holding ? 'ok' : 'warn');
+      document.getElementById('kInv').textContent = inv.invariants_holding ? 'All DB invariants holding' : 'Check invariant!';
+
+      document.getElementById('kRiders').textContent = String(s.geo?.online_riders || 0);
+      document.getElementById('kCells').textContent = (s.geo?.active_geohash_cells || 0) + ' geohash cells';
+
+      const oc = s.order_counts || {};
+      const activeCount = (oc.PLACED || 0) + (oc.ACCEPTED || 0) + (oc.READY || 0) + (oc.PICKED_UP || 0);
+      document.getElementById('kActive').textContent = String(activeCount);
+      document.getElementById('kDelivered').textContent = (oc.DELIVERED || 0) + ' delivered';
+
+      document.getElementById('kLatency').textContent = (s.dispatch?.avg_dispatch_latency_ms || 0) + ' ms';
+      document.getElementById('kQueue').textContent = 'queue: ' + (s.dispatch?.queue_depth || 0) + ' · p95: ' + (s.dispatch?.p95_dispatch_latency_ms || 0) + 'ms';
+      document.getElementById('kBatched').textContent = String(s.dispatch?.batched_assignments || 0);
+
+      const maxSurge = (s.surge_zones || []).reduce((m, z) => Math.max(m, z.surge_multiplier || 1), 1.0);
+      document.getElementById('kSurge').textContent = maxSurge.toFixed(2) + 'x';
+      document.getElementById('kSse').textContent = (s.realtime_clients || 0) + ' live clients';
+      document.getElementById('pingStats').textContent = (s.geo?.pings_total || 0) + ' pings · ' + (s.geo?.ingest_p95_us || 0) + ' µs p95';
+
+      renderBars(oc, s.delay_breakdown || {});
+      drawRadar();
+    }
+
+    function renderBars(oc, delays) {
+      const total = Math.max(1, Object.values(oc).reduce((a, b) => a + b, 0));
+      const rows = [
+        ['PLACED', oc.PLACED || 0],
+        ['ACCEPTED', oc.ACCEPTED || 0],
+        ['READY (dispatching)', oc.READY || 0],
+        ['PICKED_UP', oc.PICKED_UP || 0],
+        ['DELIVERED', oc.DELIVERED || 0],
+      ];
+      for (const [k, v] of Object.entries(delays)) {
+        if (k !== 'ON_TIME') rows.push(['Delay: ' + k, v]);
+      }
+      const el = document.getElementById('bars');
+      el.innerHTML = rows.map(([label, val]) => {
+        const pct = Math.min(100, Math.round((val / total) * 100));
+        return '<div class="bar-row">' +
+          '<div class="bar-label">' + label + '</div>' +
+          '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="bar-num">' + val + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function drawRadar() {
+      const canvas = document.getElementById('radar');
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, rect.width * dpr);
+      canvas.height = Math.max(240, rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Draw radar rings
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.11)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 4; i++) {
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, (Math.min(w, h) * 0.44 * i) / 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+      ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+      ctx.stroke();
+
+      if (!snapshot) return;
+      const points = [];
+      for (const r of (snapshot.riders || [])) if (r.lat != null && r.lng != null) points.push(r);
+      for (const rest of (snapshot.restaurants || [])) points.push(rest);
+      for (const o of (snapshot.active_orders || [])) {
+        points.push({ lat: o.pickup_lat, lng: o.pickup_lng });
+        points.push({ lat: o.dropoff_lat, lng: o.dropoff_lng });
+      }
+
+      if (points.length === 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('No active entities yet — click "Run Live Dispatch Demo" above', w / 2, h / 2);
+        return;
+      }
+
+      let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+      for (const p of points) {
+        if (p.lat < minLat) minLat = p.lat;
+        if (p.lat > maxLat) maxLat = p.lat;
+        if (p.lng < minLng) minLng = p.lng;
+        if (p.lng > maxLng) maxLng = p.lng;
+      }
+      const padLat = Math.max(0.008, (maxLat - minLat) * 0.2);
+      const padLng = Math.max(0.008, (maxLng - minLng) * 0.2);
+      minLat -= padLat; maxLat += padLat; minLng -= padLng; maxLng += padLng;
+
+      const proj = (lat, lng) => ({
+        x: 34 + ((lng - minLng) / Math.max(1e-5, maxLng - minLng)) * (w - 68),
+        y: h - 34 - ((lat - minLat) / Math.max(1e-5, maxLat - minLat)) * (h - 68),
+      });
+
+      // Draw active order routes
+      for (const o of (snapshot.active_orders || [])) {
+        const a = proj(o.pickup_lat, o.pickup_lng);
+        const b = proj(o.dropoff_lat, o.dropoff_lng);
+        ctx.strokeStyle = o.batched ? 'rgba(165, 94, 234, 0.45)' : 'rgba(255, 165, 2, 0.28)';
+        ctx.lineWidth = o.batched ? 2 : 1.25;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = 'rgba(255, 71, 87, 0.85)';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw restaurants
+      for (const rest of (snapshot.restaurants || [])) {
+        const p = proj(rest.lat, rest.lng);
+        ctx.fillStyle = '#ff4757';
+        ctx.fillRect(p.x - 4.5, p.y - 4.5, 9, 9);
+      }
+
+      // Draw riders
+      for (const r of (snapshot.riders || [])) {
+        if (r.lat == null || r.lng == null) continue;
+        const p = proj(r.lat, r.lng);
+        const color = !r.online ? '#475569' : r.active_orders >= 2 ? '#a55eea' : r.active_orders > 0 ? '#ffa502' : '#2ed573';
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r.online ? 5.2 : 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        if (r.online && r.active_orders > 0) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 9.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch('/api/ops/snapshot');
+        if (res.ok) updateUi(await res.json());
+      } catch {}
+    }
+
+    function connectStream() {
+      const es = new EventSource('/api/ops/stream');
+      es.onopen = () => { document.getElementById('connBadge').textContent = 'LIVE SSE'; };
+      es.onerror = () => { document.getElementById('connBadge').textContent = 'RECONNECTING'; };
+      es.addEventListener('snapshot', (e) => { updateUi(JSON.parse(e.data)); });
+      es.addEventListener('order_event', (e) => {
+        const d = JSON.parse(e.data);
+        addFeedItem(d.event, d);
+      });
+    }
+
+    async function runLiveDemo() {
+      addFeedItem('demo', { info: 'Provisioning 8 riders, 2 restaurants, 3 customers...' });
+      const res = await fetch('/api/eval/actors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ riders: 8, restaurants: 2, customers: 3, near: { lat: 12.9716, lng: 77.5946 }, rider_capacity: 2 })
+      });
+      if (!res.ok) {
+        addFeedItem('demo', { error: 'Eval hooks disabled or failed' });
+        return;
+      }
+      const actors = await res.json();
+      addFeedItem('demo', { info: 'Actors ready! Placing sample orders & triggering async dispatch...' });
+      for (let i = 0; i < actors.customers.length; i++) {
+        const c = actors.customers[i];
+        const r = actors.restaurants[i % actors.restaurants.length];
+        await fetch('/api/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + c.token,
+            'Idempotency-Key': 'demo-' + Date.now() + '-' + i,
+          },
+          body: JSON.stringify({
+            restaurant_id: r.id,
+            items: [{ name: 'Paneer Tikka Bowl', qty: 1, price: 290 }],
+            dropoff: { lat: 12.9716 + (Math.random() - 0.5) * 0.025, lng: 77.5946 + (Math.random() - 0.5) * 0.025 }
+          })
+        });
+      }
+      refresh();
+    }
+
+    connectStream();
+    refresh();
+    setInterval(refresh, 1500);
+    window.addEventListener('resize', drawRadar);
+  </script>
+</body>
+</html>

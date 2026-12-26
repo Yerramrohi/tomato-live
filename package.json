@@ -1,0 +1,19 @@
+{
+  "name": "tomato-live",
+  "version": "1.0.0",
+  "description": "Tomato Live — High-concurrency order dispatch, geospatial location ingestion, realtime tracking, HMAC payment webhooks, and grounded AI support backend.",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js",
+    "test:race": "node --test test/dispatch-race.test.js",
+    "simulate": "node scripts/simulate.js --orders 200 --riders 100",
+    "simulate:eval": "node scripts/simulate.js --orders 300 --riders 100 --duration 20"
+  },
+  "dependencies": {},
+  "license": "MIT"
+}
