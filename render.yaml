@@ -1,10 +1,9 @@
 services:
   - type: web
     name: tomato-live
-    runtime: node
+    runtime: docker
     plan: free
-    buildCommand: "node --version"
-    startCommand: "node src/server.js"
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
@@ -12,7 +11,7 @@ services:
       - key: ENABLE_EVAL_HOOKS
         value: "true"
       - key: DATABASE_PATH
-        value: /tmp/tomato-live.db
+        value: /app/data/tomato-live.db
       - key: JWT_SECRET
         generateValue: true
       - key: PAYMENT_WEBHOOK_SECRET
@@ -23,3 +22,4 @@ services:
         value: "true"
       - key: RATE_LIMIT_ENABLED
         value: "true"
+
